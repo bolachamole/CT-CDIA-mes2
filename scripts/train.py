@@ -13,6 +13,7 @@ import torch
 import json
 import yaml
 from transformers import AutoModelForCausalLM, AutoTokenizer,BitsAndBytesConfig, set_seed
+from preprocess_spider import SYSTEM_PROMPT
 from trl import SFTConfig, SFTTrainer
 from datasets import Dataset
 from peft import LoraConfig
@@ -59,7 +60,7 @@ def main():
     with open("data/processed/train_chat.jsonl", 'r') as arq:
         for linha in arq:
             meu_json = json.loads(linha)
-            data.append({"messages": [{"role": "system", "content": "Dado um esquema e uma pergunta, escreva uma consulta SQL que a responde."}, {"role": "user", "content": meu_json["user"]}, {"role": "assistant", "content": meu_json["assistant"]}]})
+            data.append({"messages": [SYSTEM_PROMPT, {"role": "user", "content": meu_json["user"]}, {"role": "assistant", "content": meu_json["assistant"]}]})
     train_dataset = Dataset.from_list(data)
 
     #  5. SFTTrainer / TRL com os hiperparâmetros de cfg (learning_rate, epochs, ...)

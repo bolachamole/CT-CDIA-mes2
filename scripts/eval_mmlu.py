@@ -27,12 +27,10 @@ def main():
     #  1. set_seed; carregar modelo (+ adapter) e tokenizer
     set_seed(args.seed)
 
+    quantization_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16, bnb_4bit_quant_type="nf4")
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, device_map="auto", quantization_config=quantization_config)
     if (args.adapter):
-      quantization_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16, bnb_4bit_quant_type="nf4")
-      model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, device_map="auto", quantization_config=quantization_config)
       model = PeftModel.from_pretrained(model, args.adapter)
-    else:
-      model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, device_map="auto")
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     if (tokenizer.pad_token == None):
@@ -45,19 +43,24 @@ def main():
         exemplo = json.loads(linha)
         content = f'Question: {exemplo["question"]}\nChoices:\nA) {exemplo["choices"][0]}\nB) {exemplo["choices"][1]}\nC) {exemplo["choices"][2]}\nD) {exemplo["choices"][3]}'
         messages.append({"role": "user", "content": content})
-        messages.append({"role": "assistant", "content": exemplo["answer"]})
+        messages.append({"role": "assistant", "content": ['A','B','C','D'][exemplo["answer"]]})
 
     acertou = 0
     categorias = {"STEM": 0, "Humanas": 0, "Ciências Sociais": 0}
     with open(args.suite, 'r') as arq:
       for linha in arq:
-        prompt = messages
+        prompt = list(messages)
         questao = json.loads(linha)
         content = f'Question: {questao["question"]}\nChoices:\nA) {questao["choices"][0]}\nB) {questao["choices"][1]}\nC) {questao["choices"][2]}\nD) {questao["choices"][3]}'
-        prompt.append({"role": "system", "content": "Retorne a alternativa correta entre A, B, C e D."})
         prompt.append({"role": "user", "content": content})
 
-        input_ids = tokenizer.apply_chat_template(prompt, tokenize=True, add_generation_prompt=True, return_tensors="pt").to(model.device)
+        input_ids = tokenizer.apply_chat_template(
+                prompt,
+                tokenize=True,
+                add_generation_prompt=True,
+                return_tensors="pt",
+                return_dict=True
+            ).to(model.device)
         input_ids_tensor = input_ids["input_ids"]
         attention_mask = input_ids["attention_mask"]
 
@@ -70,11 +73,11 @@ def main():
               max_new_tokens=512,
               pad_token_id=tokenizer.pad_token_id
           )
-        generated_tokens = output[0, -1]
+        generated_tokens = output[0][input_ids_tensor.shape[1]:]
 
         predicao = tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
-        resp = questao["answer"].strip().upper()
-        if (predicao == resp):
+        resp = questao["answer"]
+        if (predicao.lower() == ['A','B','C','D'][resp].lower()):
             acertou += 1
             categorias[questao["subject"]] += 1
 
@@ -85,7 +88,7 @@ def main():
       acur_categoria[cat] = certas/50
 
     resultados = {
-        "corretas agreagada": acertou,
+        "corretas agregada": acertou,
         "acurácia agregada": acur_agregada,
         "corretas por categoria": categorias,
         "acurácia por categoria": acur_categoria

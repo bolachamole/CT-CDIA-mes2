@@ -15,19 +15,20 @@ import json
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed, BitsAndBytesConfig
 from peft import PeftModel
-from preprocess_spider import serialize_schema
-
-
-FEWSHOT_PROMPT_TEMPLATE = [{"role": "system", "content": "Dado um esquema e uma pergunta, escreva uma consulta SQL que a responde."}]
-with open("data/processed/train_chat.jsonl", 'r') as arq:
-  for i in range(3):
-    linha = arq.readline()
-    exemplo = json.loads(linha.strip())
-    FEWSHOT_PROMPT_TEMPLATE.append({"role": "user", "content": exemplo["user"]})
-    FEWSHOT_PROMPT_TEMPLATE.append({"role": "assistant", "content": exemplo["assistant"]})
+from preprocess_spider import serialize_schema, SYSTEM_PROMPT
+from custom_metrics.execution_accuracy import ExecutionAccuracy
+from deepeval.test_case import LLMTestCase
 
 
 def main():
+    fewshot_prompt = [SYSTEM_PROMPT]
+    with open("data/processed/train_chat.jsonl", 'r') as arq:
+      for i in range(3):
+        linha = arq.readline()
+        exemplo = json.loads(linha.strip())
+        fewshot_prompt.append({"role": "user", "content": exemplo["user"]})
+        fewshot_prompt.append({"role": "assistant", "content": exemplo["assistant"]})
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--adapter", default=None, help="caminho do adapter LoRA (fine-tuned)")
@@ -39,12 +40,10 @@ def main():
     #  1. set_seed; carregar modelo (+ adapter se fine-tuned) e tokenizer
     set_seed(args.seed)
 
+    quantization_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16, bnb_4bit_quant_type="nf4")
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, device_map="auto", quantization_config=quantization_config)
     if (args.adapter):
-      quantization_config = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16, bnb_4bit_quant_type="nf4")
-      model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, device_map="auto", quantization_config=quantization_config)
       model = PeftModel.from_pretrained(model, args.adapter)
-    else:
-      model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, device_map="auto")
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     if (tokenizer.pad_token == None):
@@ -68,10 +67,16 @@ def main():
         db_id = item["db_id"]
         expected_output = item["query"]
         input_q = item["question"]
-        prompt = list(FEWSHOT_PROMPT_TEMPLATE)
+        prompt = list(fewshot_prompt)
         prompt.append({"role": "user", "content": f"Schema: {serialize_schema(tabelas[db_id])}\nQuestion: {input_q}"})
 
-        input_ids = tokenizer.apply_chat_template(prompt, tokenize=True, add_generation_prompt=True, return_tensors="pt").to(model.device)
+        input_ids = tokenizer.apply_chat_template(
+                prompt,
+                tokenize=True,
+                add_generation_prompt=True,
+                return_tensors="pt",
+                return_dict=True
+            ).to(model.device)
         input_ids_tensor = input_ids["input_ids"]
         attention_mask = input_ids["attention_mask"]
 
@@ -92,8 +97,7 @@ def main():
 
     print(f"Predições salvas em {args.out}/predictions.jsonl")
 
-    #  4. (opcional) computar Execution Accuracy aqui e salvar o resumo agregado
-    '''
+    #  4. computar Execution Accuracy aqui e salvar o resumo agregado
     metrica = ExecutionAccuracy(db_root="data/spider/database")
     num = 0
     sucessos = 0
@@ -107,7 +111,7 @@ def main():
           input=item["input"],
           actual_output=item["actual_output"],
           expected_output=item["expected_output"],
-          additional_metadata=item["db_id"]
+          additional_metadata={"db_id": item["db_id"]}
         )
         result = metrica.measure(teste)
         if (result == 1.0):
@@ -115,14 +119,13 @@ def main():
         else:
           falhas += 1
     resumo = {
-        "consultas totais:" num,
+        "consultas totais": num,
         "sucessos": sucessos,
         "falhas": falhas,
-        "acurácia": sucessos/num
+        "acurácia": sucessos/num if (num > 0) else 0.0
     }
     with open(f"{args.out}/resumo.json", 'w') as arq:
       json.dump(resumo, arq)
-    '''
 
 if __name__ == "__main__":
     main()

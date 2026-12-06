@@ -58,10 +58,17 @@ def main():
         arq.write(f"{json.dumps(dicionario)}\n")
 
     # separa 5 exemplos de few-shot e salvar os arquivos.
+    stem_dev = load_dataset("cais/mmlu", SUBJECTS["STEM"], split="dev")
+    stem_fewshot = stem_dev.shuffle(seed=args.seed).take(N_FEWSHOT)
+    human_dev = load_dataset("cais/mmlu", SUBJECTS["Humanities"], split="dev")
+    human_fewshot = human_dev.shuffle(seed=args.seed).take(N_FEWSHOT)
+    socsci_dev = load_dataset("cais/mmlu", SUBJECTS["SocialSciences"], split="dev")
+    socsci_fewshot = socsci_dev.shuffle(seed=args.seed).take(N_FEWSHOT)
+
     output_file = Path(args.out_fewshot)
     output_file.parent.mkdir(exist_ok=True, parents=True)
     with open(args.out_fewshot, 'w') as arq:
-      todos = concatenate_datasets([stem, human, socsci]).shuffle(seed=args.seed).take(N_FEWSHOT)
+      todos = concatenate_datasets([stem_fewshot, human_fewshot, socsci_fewshot]).shuffle(seed=args.seed).take(N_FEWSHOT)
       for dicionario in todos:
         arq.write(f"{json.dumps(dicionario)}\n")
 

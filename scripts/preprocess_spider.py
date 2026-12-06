@@ -14,6 +14,7 @@ import random
 from transformers import set_seed
 from pathlib import Path
 
+SYSTEM_PROMPT = {"role": "system", "content": "Dado um esquema e uma pergunta, escreva uma consulta SQL que a responde."}
 
 def serialize_schema(db_schema) -> str:
     """Transforma o esquema do banco em texto para o prompt (schema linking)."""

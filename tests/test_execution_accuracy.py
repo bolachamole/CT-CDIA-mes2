@@ -33,7 +33,7 @@ def load_test_cases(predictions_path: str):
           input=item["input"],
           actual_output=item["actual_output"],
           expected_output=item["expected_output"],
-          additional_metadata=item["db_id"]
+          additional_metadata={"db_id": item["db_id"]}
         ))
     return lista
 

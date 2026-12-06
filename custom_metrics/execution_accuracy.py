@@ -27,7 +27,7 @@ def extract_sql(raw_output: str) -> str:
     output = re.search(regex, raw_output, re.DOTALL | re.IGNORECASE)
     if (output):
         return output.group(1).strip()
-    regex = r"SQL:\s*(.*?)"
+    regex = r"SQL:\s*(.*)"
     output = re.search(regex, raw_output, re.DOTALL | re.IGNORECASE)
     if (output):
         return output.group(1).strip()
@@ -55,33 +55,47 @@ class ExecutionAccuracy(BaseMetric):
         self.threshold = threshold
 
     def measure(self, test_case: LLMTestCase) -> float:
-        db_id = test_case.additional_metadata
+        score = 0.0
+        correto = True
+        order_by = False
+        i = 0
         try:
-          with sqlite3.connect(self.db_root + f"/{db_id}/{db_id}.sqlite") as con:
-            cur = con.cursor()
+            db_id = test_case.additional_metadata["db_id"]
+            con = sqlite3.connect(f"file:{self.db_root}/{db_id}/{db_id}.sqlite?mode=ro", uri=True)
+            try:
+                cur = con.cursor()
 
-            # transforma em tuplas do sqlparse para normalizar antes de executar
-            resp_sql = sqlparse.parse(extract_sql(test_case.actual_output))
-            gaba_sql = sqlparse.parse(test_case.expected_output)
-            resposta = sqlparse.format(resp_sql, keyword_case='lower', strip_comments=True)
-            gabarito = sqlparse.format(gaba_sql, keyword_case='lower', strip_comments=True)
+                # normaliza antes de executar
+                resposta = sqlparse.format(extract_sql(test_case.actual_output), keyword_case='lower', strip_comments=True)
+                gabarito = sqlparse.format(test_case.expected_output, keyword_case='lower', strip_comments=True)
 
-            cur.execute(resposta)
-            res1 = cur.fetchall()
-            cur.execute(gabarito)
-            res2 = cur.fetchall()
+                cur.execute(resposta)
+                res1 = cur.fetchall()
+                cur.execute(gabarito)
+                res2 = cur.fetchall()
 
-            if ("order by" not in gabarito):
-              if (Counter(res1) != Counter(res2)):
-                return 0.0
-            elif ("order by" in gabarito) and (res1 != res2):
-              return 0.0
-
-            cur.close()
-            return 1.0
+                gaba_sql = sqlparse.parse(gabarito)
+                while (i < len(gaba_sql)) and (order_by == False):
+                    statement = gaba_sql[i]
+                    for token in statement.flatten():
+                        if (token.ttype in sqlparse.tokens.Keyword and token.normalized.upper().startswith("ORDER")):
+                            order_by = True
+                            break
+                    i+=1
+                if (not order_by):
+                    if (Counter(res1) != Counter(res2)):
+                        correto = False
+                elif (order_by) and (res1 != res2):
+                    correto = False
+                if (correto): score = 1.0
+                
+                cur.close()
+            finally:
+                con.close()
         except Exception as erro:
-          print(erro)
-        return 0.0
+            print(erro)
+        self.score = score
+        return score
 
     def is_successful(self) -> bool:
         return getattr(self, "score", 0.0) >= self.threshold
