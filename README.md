@@ -1,34 +1,10 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/2IQ_15wY)
 # 2º Trabalho Prático — Text-to-SQL via Fine-Tuning
-
-**ICC220 / PPGINF528 — 2026/01** · Profs. André Carvalho e Altigran da Silva
-Análise quantitativa do trade-off entre especialização (Text-to-SQL) e generalização (MMLU) em LLMs via fine-tuning com LoRA/QLoRA.
-
-> **Este é o repositório-modelo (starter) do trabalho.** Mantenha a estrutura de pastas
-> e os nomes de arquivo. Preencha os stubs, complete este README com as instruções reais
-> de execução e adicione o `RELATORIO.pdf` na raiz. Não apague pastas da estrutura.
-
----
-
-## Regras de entrega (leia antes de começar)
-
-A entrega é o **conteúdo versionado neste repositório do GitHub Classroom**. Vale nota de organização e a forma é levada a sério.
-
-- ❌ **Proibido** commitar `.zip`/`.rar`/`.tar`, a `venv/`, `__pycache__/`, checkpoints de modelo ou os datasets (Spider/MMLU). O `.gitignore` já cobre isso — não o remova.
-- ✅ A estrutura (`scripts/`, `custom_metrics/`, `tests/`, `configs/`, `requirements.txt`, `README.md`) fica **na raiz**. Não aninhe tudo dentro de uma subpasta.
-- ✅ O relatório é **um único PDF**, chamado **`RELATORIO.pdf`**, na **raiz**, com **texto selecionável** (não escaneado/imagem) e que **abre** em qualquer leitor. Recomenda-se manter também a fonte (`.tex`/`.md`).
-- ✅ `requirements.txt` com **versões fixadas** (`pacote==versao`), refletindo o que você realmente usou.
-- ✅ Nomes de arquivo apenas com `[a-z0-9_-]`: sem espaços, acentos ou maiúsculas acentuadas.
-- ✅ Preencha o `CHECKLIST.md` indicando onde cada requisito foi cumprido.
-
----
 
 ## Estrutura do repositório
 
 ```
 .
 ├── README.md                       # este arquivo (complete com instruções reais)
-├── RELATORIO.pdf                   # você adiciona (PDF, máx. 10 págs, IEEE/ACM)
 ├── requirements.txt                # versões FIXADAS
 ├── .gitignore
 ├── CHECKLIST.md                    # aderência aos requisitos
@@ -67,9 +43,7 @@ Baixe os datasets para `data/` (eles não vão para o Git):
 python scripts/build_mmlu_suite.py
 ```
 
-## Reprodução dos resultados (preencha com seus comandos reais)
-
-Para rodar os experimentos no ambiente Kaggle utilizado, acesse o [notebook](https://www.kaggle.com/code/giovanal/nlp-tp2).
+## Reprodução dos resultados
 
 Para rodar os arquivos localmente, execute os seguintes comandos:
 ```bash

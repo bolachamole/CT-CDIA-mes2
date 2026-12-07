@@ -21,6 +21,7 @@ Thumbs.db
 # Datasets (baixar localmente, NÃO versionar)
 data/spider/
 data/mmlu/
+data/processed/
 data/**/*.json
 data/**/*.sqlite
 data/**/*.db
