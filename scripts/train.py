@@ -70,7 +70,7 @@ def main():
         num_train_epochs=train_cfg["num_train_epochs"],
         per_device_train_batch_size=train_cfg["per_device_train_batch_size"],
         gradient_accumulation_steps=train_cfg["gradient_accumulation_steps"],
-        warmup_ratio=train_cfg["warmup_ratio"],
+        warmup_steps=train_cfg["warmup_steps"],
         lr_scheduler_type=train_cfg["lr_scheduler_type"],
         output_dir=train_cfg["output_dir"],
         max_length=train_cfg["max_seq_length"]

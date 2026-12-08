@@ -95,7 +95,7 @@ def main():
         arq.write(f"{json.dumps({'input': input_q, 'actual_output': predicao_sem_newlines, 'expected_output': expected_output, 'db_id': db_id})}\n")
         i+=1
 
-    print(f"Predições salvas em {args.out}/predictions.jsonl")
+    print(f"Predições salvas em {args.out}predictions.jsonl")
 
     #  4. computar Execution Accuracy aqui e salvar o resumo agregado
     metrica = ExecutionAccuracy(db_root="data/spider/database")
