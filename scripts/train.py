@@ -16,7 +16,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer,BitsAndBytesConfig,
 from preprocess_spider import SYSTEM_PROMPT
 from trl import SFTConfig, SFTTrainer
 from datasets import Dataset
-from peft import LoraConfig
+from peft import LoraConfig, prepare_model_for_kbit_training
 
 
 def load_config(path: str) -> dict:
@@ -29,17 +29,18 @@ def main():
     ap.add_argument("--config", required=True, help="caminho do YAML em configs/")
     args = ap.parse_args()
     cfg = load_config(args.config)
-    #  1
+    #  1. fixando a seed
     set_seed(cfg["seed"])
 
     #  2. carregar modelo base (4-bit se QLoRA) + tokenizer
-    quantization_config = BitsAndBytesConfig(load_in_4bit=cfg["model"]["load_in_4bit"], bnb_4bit_compute_dtype=torch.float16, bnb_4bit_quant_type="nf4")
+    quantization_config = BitsAndBytesConfig(load_in_4bit=cfg["model"]["load_in_4bit"], bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_quant_type="nf4")
     model = AutoModelForCausalLM.from_pretrained(
       cfg["model"]["base_model"],
-      dtype=torch.float16,
+      dtype=torch.bfloat16,
       device_map="auto",
       quantization_config=quantization_config
     )
+    model = prepare_model_for_kbit_training(model)
     tokenizer = AutoTokenizer.from_pretrained(cfg["model"]["base_model"])
     if (tokenizer.pad_token == None):
         tokenizer.pad_token = tokenizer.eos_token
@@ -70,10 +71,13 @@ def main():
         num_train_epochs=train_cfg["num_train_epochs"],
         per_device_train_batch_size=train_cfg["per_device_train_batch_size"],
         gradient_accumulation_steps=train_cfg["gradient_accumulation_steps"],
-        warmup_ratio=train_cfg["warmup_ratio"],
+        warmup_steps=train_cfg["warmup_steps"],
         lr_scheduler_type=train_cfg["lr_scheduler_type"],
         output_dir=train_cfg["output_dir"],
-        max_length=train_cfg["max_seq_length"]
+        max_length=train_cfg["max_seq_length"],
+        bf16=True,
+        optim="paged_adamw_8bit",
+        logging_nan_inf_filter=False,
     )
 
     trainer = SFTTrainer(

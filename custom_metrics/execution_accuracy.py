@@ -26,13 +26,17 @@ def extract_sql(raw_output: str) -> str:
     regex = r"```(?:sql)?\s*(.*?)\s*```"
     output = re.search(regex, raw_output, re.DOTALL | re.IGNORECASE)
     if (output):
-        return output.group(1).strip()
-    regex = r"SQL:\s*(.*)"
-    output = re.search(regex, raw_output, re.DOTALL | re.IGNORECASE)
-    if (output):
-        return output.group(1).strip()
-
-    return raw_output.strip()
+        sql = output.group(1).strip()
+    else:
+        regex = r"SQL:\s*(.*)"
+        output = re.search(regex, raw_output, re.DOTALL | re.IGNORECASE)
+        if (output): sql = output.group(1).strip()
+        else: sql = raw_output
+    sql = sql.strip()
+    if (';' in sql):
+        statements = sqlparse.split(sql)
+        if (statements): sql = statements[0].strip()
+    return sql
 
 
 class ExecutionAccuracy(BaseMetric):
@@ -60,7 +64,7 @@ class ExecutionAccuracy(BaseMetric):
         order_by = False
         i = 0
         try:
-            db_id = test_case.additional_metadata["db_id"]
+            db_id = test_case.metadata["db_id"]
             con = sqlite3.connect(f"file:{self.db_root}/{db_id}/{db_id}.sqlite?mode=ro", uri=True)
             try:
                 cur = con.cursor()

@@ -7,7 +7,7 @@
 ├── README.md                       # este arquivo (complete com instruções reais)
 ├── requirements.txt                # versões FIXADAS
 ├── .gitignore
-├── CHECKLIST.md                    # aderência aos requisitos
+├── tp2.ipynb                       # Jupyter Notebook mostrando a execução
 ├── scripts/
 │   ├── preprocess_spider.py        # Spider (train) -> formato de chat
 │   ├── build_mmlu_suite.py         # monta as 150 questões (50 STEM / 50 Hum / 50 CS)
@@ -51,31 +51,19 @@ Para rodar os arquivos localmente, execute os seguintes comandos:
 python scripts/preprocess_spider.py
 
 # 2. Baseline (modelo base, sem treino) no Spider dev
-python scripts/eval_spider.py --model <BASE_MODEL> --split dev --out results/baseline/
+python scripts/eval_spider.py --model <MODELO> --split dev --out results/baseline/
 
 # 3. Fine-tuning (rode para CADA config de hiperparâmetros)
 python scripts/train.py --config configs/lora_config_a.yaml
 python scripts/train.py --config configs/lora_config_b.yaml
 
 # 4. Avaliar fine-tuned no Spider dev (MESMO procedimento do baseline)
-python scripts/eval_spider.py --model <FT_MODEL_A> --split dev --out results/finetuned/
+python scripts/eval_spider.py --model <MODELO> --adapter <PATH_ADAPTER> --split dev --out results/finetuned/
 
 # 5. Métrica oficial via pytest
 pytest tests/
 
 # 6. Regressão MMLU (base e fine-tuned), 5-shot
-python scripts/eval_mmlu.py --model <BASE_MODEL>  --out results/mmlu/
-python scripts/eval_mmlu.py --model <FT_MODEL_A>  --out results/mmlu/
+python scripts/eval_mmlu.py --model <MODELO> --out results/mmlu/
+python scripts/eval_mmlu.py --model <MODELO> --adapter <PATH_ADAPTER> --out results/mmlu/
 ```
-
-## Reprodutibilidade (obrigatório)
-
-- **Seeds fixadas** em toda operação estocástica (init de pesos, amostragem, splits).
-- **Decodificação determinística** na avaliação: greedy, `temperature = 0`.
-- Documente o **hardware** (GPU/VRAM) no relatório.
-- Discuta a possibilidade de **contaminação de dados** (Spider/MMLU vistos no pré-treino).
-
-## Modelo e hardware
-
-- Base sugerido (Colab T4, tier gratuito): `Qwen/Qwen2.5-3B-Instruct`, `meta-llama/Llama-3.2-3B-Instruct` ou `microsoft/Phi-3.5-mini-instruct`.
-- Documente o **checkpoint exato** usado.

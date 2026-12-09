@@ -11,6 +11,7 @@ em results/mmlu/ para o cálculo de variação percentual base × fine-tuned.
 
 import argparse
 import json
+import os
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
 from peft import PeftModel
@@ -97,6 +98,7 @@ def main():
     nome_arq = args.model.replace('/', '_').replace('.', '_')
     if (args.adapter):
       nome_arq += "_fine_tuned"
+    os.makedirs(args.out, exist_ok=True)
     with open(f"{args.out}/{nome_arq}.json", 'w') as arq:
       json.dump(resultados, arq)
 
