@@ -12,6 +12,7 @@ Salva as predições (saída bruta + db_id + gold) para serem avaliadas pela mé
 
 import argparse
 import json
+import os
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed, BitsAndBytesConfig
 from peft import PeftModel
@@ -111,7 +112,7 @@ def main():
           input=item["input"],
           actual_output=item["actual_output"],
           expected_output=item["expected_output"],
-          additional_metadata={"db_id": item["db_id"]}
+          metadata={"db_id": item["db_id"]}
         )
         result = metrica.measure(teste)
         if (result == 1.0):
@@ -124,6 +125,7 @@ def main():
         "falhas": falhas,
         "acurácia": sucessos/num if (num > 0) else 0.0
     }
+    os.makedirs(args.out, exist_ok=True)
     with open(f"{args.out}/resumo.json", 'w') as arq:
       json.dump(resumo, arq)
 
